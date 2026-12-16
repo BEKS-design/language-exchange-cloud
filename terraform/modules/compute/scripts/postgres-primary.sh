@@ -1,0 +1,85 @@
+#!/bin/bash
+set -euo pipefail
+
+export DEBIAN_FRONTEND=noninteractive
+
+apt-get update
+apt-get install -y postgresql postgresql-contrib curl unzip ca-certificates openssl
+
+curl -fsSL https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o /tmp/awscliv2.zip
+unzip -q /tmp/awscliv2.zip -d /tmp
+/tmp/aws/install
+
+systemctl enable postgresql
+systemctl start postgresql
+
+ADMIN_PASSWORD="$(openssl rand -hex 16)!"
+APP_RW_PASSWORD="$(openssl rand -hex 16)!"
+APP_RO_PASSWORD="$(openssl rand -hex 16)!"
+REPLICATION_PASSWORD="$(openssl rand -hex 16)!"
+
+sudo -u postgres psql -v ON_ERROR_STOP=1 <<SQL
+CREATE ROLE db_admin WITH LOGIN CREATEROLE CREATEDB PASSWORD '$ADMIN_PASSWORD';
+CREATE ROLE app_rw WITH LOGIN PASSWORD '$APP_RW_PASSWORD';
+CREATE ROLE app_ro WITH LOGIN PASSWORD '$APP_RO_PASSWORD';
+CREATE ROLE replicator WITH LOGIN REPLICATION PASSWORD '$REPLICATION_PASSWORD';
+
+CREATE DATABASE language_exchange OWNER db_admin;
+
+ALTER SYSTEM SET listen_addresses = '*';
+ALTER SYSTEM SET wal_level = 'replica';
+ALTER SYSTEM SET max_wal_senders = '10';
+ALTER SYSTEM SET max_replication_slots = '10';
+ALTER SYSTEM SET password_encryption = 'scram-sha-256';
+SQL
+
+sudo -u postgres psql -v ON_ERROR_STOP=1 -d language_exchange <<SQL
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+
+GRANT CONNECT ON DATABASE language_exchange TO app_rw, app_ro;
+
+GRANT USAGE, CREATE ON SCHEMA public TO app_rw;
+GRANT USAGE ON SCHEMA public TO app_ro;
+
+ALTER DEFAULT PRIVILEGES FOR ROLE app_rw IN SCHEMA public
+GRANT SELECT ON TABLES TO app_ro;
+SQL
+
+PG_HBA=$(sudo -u postgres psql -tAc "SHOW hba_file;")
+
+cat >> "$PG_HBA" <<EOF
+host language_exchange db_admin ${vpc_cidr} scram-sha-256
+host language_exchange app_rw ${vpc_cidr} scram-sha-256
+host language_exchange app_ro ${vpc_cidr} scram-sha-256
+host replication replicator ${vpc_cidr} scram-sha-256
+EOF
+
+systemctl restart postgresql
+
+umask 077
+
+cat > /run/postgres-credentials.json <<EOF
+{
+  "database": "language_exchange",
+  "admin_username": "db_admin",
+  "admin_password": "$ADMIN_PASSWORD",
+  "rw_username": "app_rw",
+  "rw_password": "$APP_RW_PASSWORD",
+  "ro_username": "app_ro",
+  "ro_password": "$APP_RO_PASSWORD",
+  "replication_username": "replicator",
+  "replication_password": "$REPLICATION_PASSWORD"
+}
+EOF
+
+aws secretsmanager put-secret-value \
+  --region "${aws_region}" \
+  --secret-id "${postgres_secret_name}" \
+  --secret-string file:///run/postgres-credentials.json \
+  --no-cli-pager > /dev/null
+
+rm -f /run/postgres-credentials.json
+
+unset ADMIN_PASSWORD APP_RW_PASSWORD APP_RO_PASSWORD REPLICATION_PASSWORD
+
+systemctl is-active postgresql

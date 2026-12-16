@@ -15,6 +15,10 @@ data/
 *.tfstate.*
 *.tfvars
 !*.tfvars.example
+*.tfplan
 # keys
 *.pem
 *.key
+# AWS credentials
+credentials.txt
+.aws/

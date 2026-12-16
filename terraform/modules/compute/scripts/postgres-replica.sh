@@ -1,0 +1,72 @@
+#!/bin/bash
+set -euo pipefail
+
+export DEBIAN_FRONTEND=noninteractive
+
+apt-get update
+apt-get install -y postgresql postgresql-contrib curl unzip jq ca-certificates
+
+curl -fsSL https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o /tmp/awscliv2.zip
+unzip -q /tmp/awscliv2.zip -d /tmp
+/tmp/aws/install
+
+CREDENTIALS=""
+
+for attempt in $(seq 1 60); do
+  if CREDENTIALS=$(aws secretsmanager get-secret-value \
+    --region "${aws_region}" \
+    --secret-id "${postgres_secret_name}" \
+    --query SecretString \
+    --output text 2>/dev/null); then
+    if echo "$CREDENTIALS" | jq -e '.replication_password | strings | select(length > 0)' > /dev/null 2>&1; then
+      break
+    fi
+  fi
+
+  sleep 15
+done
+
+REPLICATION_PASSWORD=$(echo "$CREDENTIALS" | jq -er '.replication_password')
+REPLICATION_USERNAME=$(echo "$CREDENTIALS" | jq -er '.replication_username')
+
+PG_VERSION=$(pg_lsclusters --no-header | awk 'NR==1 {print $1}')
+PG_DATA="/var/lib/postgresql/$PG_VERSION/main"
+
+systemctl stop postgresql
+
+if [ -f "$PG_DATA/standby.signal" ]; then
+  systemctl start postgresql
+  exit 0
+fi
+
+install -m 600 -o postgres -g postgres /dev/null /var/lib/postgresql/.pgpass
+
+printf '%s:5432:*:%s:%s\n' \
+  "${primary_ip}" \
+  "$REPLICATION_USERNAME" \
+  "$REPLICATION_PASSWORD" > /var/lib/postgresql/.pgpass
+
+for attempt in $(seq 1 60); do
+  if pg_isready -h "${primary_ip}" -p 5432; then
+    break
+  fi
+  sleep 10
+done
+
+pg_isready -h "${primary_ip}" -p 5432
+
+find "$PG_DATA" -mindepth 1 -delete
+
+sudo -u postgres pg_basebackup \
+  -h "${primary_ip}" \
+  -p 5432 \
+  -U "$REPLICATION_USERNAME" \
+  -D "$PG_DATA" \
+  -Fp -Xs -P -R -w
+
+systemctl enable postgresql
+systemctl start postgresql
+
+unset CREDENTIALS REPLICATION_PASSWORD REPLICATION_USERNAME
+
+sudo -u postgres psql -tAc "SELECT pg_is_in_recovery();"
