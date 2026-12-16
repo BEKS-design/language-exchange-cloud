@@ -78,3 +78,10 @@ output "postgres_primary_private_ip" {
 output "k3s_server_id" {
   value = module.compute.k3s_server_id
 }
+output "app_secret_name" {
+  value = module.secrets.app_secret_name
+}
+
+output "postgres_secret_name" {
+  value = module.secrets.postgres_secret_name
+}

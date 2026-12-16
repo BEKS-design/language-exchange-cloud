@@ -30,8 +30,9 @@ resource "aws_launch_template" "k3s_agent" {
   }
 
   metadata_options {
-    http_endpoint = "enabled"
-    http_tokens   = "required"
+    http_endpoint               = "enabled"
+    http_tokens                 = "required"
+    http_put_response_hop_limit = 2
   }
 
   credit_specification {

@@ -13,3 +13,10 @@ output "postgres_secret_name" {
 output "postgres_secret_arn" {
   value = aws_secretsmanager_secret.postgres_credentials.arn
 }
+output "app_secret_name" {
+  value = aws_secretsmanager_secret.app_secret.name
+}
+
+output "app_secret_arn" {
+  value = aws_secretsmanager_secret.app_secret.arn
+}
