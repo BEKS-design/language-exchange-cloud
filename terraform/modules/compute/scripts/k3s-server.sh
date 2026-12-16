@@ -9,6 +9,11 @@ apt-get install -y curl unzip ca-certificates openssl
 curl -fsSL https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o /tmp/awscliv2.zip
 unzip -q /tmp/awscliv2.zip -d /tmp
 /tmp/aws/install
+if ! snap list amazon-ssm-agent >/dev/null 2>&1; then
+  snap install amazon-ssm-agent --classic
+fi
+
+snap start --enable amazon-ssm-agent
 
 curl -fsSL https://get.k3s.io -o /tmp/install-k3s.sh
 
@@ -20,6 +25,7 @@ openssl rand -hex 32 > /etc/rancher/k3s/agent-token
 
 chmod 600 /etc/rancher/k3s/agent-token
 
+INSTALL_K3S_VERSION="v1.36.7+k3s1" \
 INSTALL_K3S_EXEC="server --write-kubeconfig-mode=600 --disable=traefik --disable=servicelb --secrets-encryption --agent-token-file=/etc/rancher/k3s/agent-token" \
 sh /tmp/install-k3s.sh
 

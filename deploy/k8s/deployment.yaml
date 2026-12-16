@@ -69,7 +69,7 @@ spec:
             failureThreshold: 30
           readinessProbe:
             httpGet:
-              path: /healthz
+              path: /readyz
               port: 8000
             periodSeconds: 10
           livenessProbe:

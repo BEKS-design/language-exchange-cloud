@@ -9,6 +9,11 @@ apt-get install -y curl unzip ca-certificates
 curl -fsSL https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o /tmp/awscliv2.zip
 unzip -q /tmp/awscliv2.zip -d /tmp
 /tmp/aws/install
+if ! snap list amazon-ssm-agent >/dev/null 2>&1; then
+  snap install amazon-ssm-agent --classic
+fi
+
+snap start --enable amazon-ssm-agent
 
 TOKEN=""
 
@@ -33,6 +38,7 @@ fi
 
 curl -fsSL https://get.k3s.io -o /tmp/install-k3s.sh
 
+INSTALL_K3S_VERSION="v1.36.7+k3s1" \
 K3S_URL="https://${k3s_server_ip}:6443" \
 K3S_TOKEN="$TOKEN" \
 INSTALL_K3S_EXEC="agent --node-label workload=application" \

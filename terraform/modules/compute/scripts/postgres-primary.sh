@@ -9,6 +9,11 @@ apt-get install -y postgresql postgresql-contrib curl unzip ca-certificates open
 curl -fsSL https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o /tmp/awscliv2.zip
 unzip -q /tmp/awscliv2.zip -d /tmp
 /tmp/aws/install
+if ! snap list amazon-ssm-agent >/dev/null 2>&1; then
+  snap install amazon-ssm-agent --classic
+fi
+
+snap start --enable amazon-ssm-agent
 
 systemctl enable postgresql
 systemctl start postgresql
