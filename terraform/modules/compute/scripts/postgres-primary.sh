@@ -83,3 +83,48 @@ rm -f /run/postgres-credentials.json
 unset ADMIN_PASSWORD APP_RW_PASSWORD APP_RO_PASSWORD REPLICATION_PASSWORD
 
 systemctl is-active postgresql
+install -d -m 700 /opt/language-exchange
+
+cat > /opt/language-exchange/postgres-backup.sh <<'BACKUP_SCRIPT'
+${backup_script}
+BACKUP_SCRIPT
+
+cat > /opt/language-exchange/postgres-restore.sh <<'RESTORE_SCRIPT'
+${restore_script}
+RESTORE_SCRIPT
+
+chmod 700 /opt/language-exchange/postgres-backup.sh
+chmod 700 /opt/language-exchange/postgres-restore.sh
+
+cat > /etc/systemd/system/postgres-backup.service <<EOF
+[Unit]
+Description=PostgreSQL backup to Amazon S3
+After=network-online.target postgresql.service
+Wants=network-online.target
+Requires=postgresql.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/language-exchange/postgres-backup.sh ${aws_region} ${backups_bucket_name}
+TimeoutStartSec=3600
+EOF
+
+cat > /etc/systemd/system/postgres-backup.timer <<EOF
+[Unit]
+Description=PostgreSQL backup every 3 hours
+
+[Timer]
+OnCalendar=*-*-* 00/3:00:00
+Persistent=true
+AccuracySec=1min
+Unit=postgres-backup.service
+
+[Install]
+WantedBy=timers.target
+EOF
+
+systemctl daemon-reload
+systemctl enable --now postgres-backup.timer
+systemctl start postgres-backup.service
+
+echo "Automatic PostgreSQL backup configured"

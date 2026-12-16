@@ -97,3 +97,17 @@ resource "aws_autoscaling_policy" "k3s_cpu" {
     target_value = 60.0
   }
 }
+resource "aws_autoscaling_policy" "agents_cpu" {
+  name                      = "${var.resource_prefix}-agents-cpu-scaling"
+  autoscaling_group_name    = aws_autoscaling_group.k3s_agents.name
+  policy_type               = "TargetTrackingScaling"
+  estimated_instance_warmup = 300
+
+  target_tracking_configuration {
+    predefined_metric_specification {
+      predefined_metric_type = "ASGAverageCPUUtilization"
+    }
+
+    target_value = 60.0
+  }
+}

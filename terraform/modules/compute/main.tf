@@ -47,6 +47,9 @@ resource "aws_instance" "postgres_primary" {
     aws_region           = var.aws_region
     postgres_secret_name = var.postgres_secret_name
     vpc_cidr             = var.vpc_cidr
+    backups_bucket_name  = var.backups_bucket_name
+    backup_script        = file("${path.module}/scripts/postgres-backup.sh")
+    restore_script       = file("${path.module}/scripts/postgres-restore.sh")
   })
 
   root_block_device {

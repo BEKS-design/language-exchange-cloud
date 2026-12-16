@@ -31,8 +31,9 @@ module "compute" {
   aws_region            = var.aws_region
   k3s_token_secret_name = module.secrets.k3s_token_secret_name
   postgres_secret_name  = module.secrets.postgres_secret_name
+  backups_bucket_name   = module.storage.backups_bucket_name
 
-  depends_on = [module.network, module.secrets]
+  depends_on = [module.network, module.secrets, module.storage]
 }
 module "alb" {
   source = "./modules/alb"

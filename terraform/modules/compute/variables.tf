@@ -55,3 +55,6 @@ variable "postgres_secret_name" {
 variable "vpc_cidr" {
   type = string
 }
+variable "backups_bucket_name" {
+  type = string
+}
