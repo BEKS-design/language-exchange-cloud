@@ -33,6 +33,7 @@ import sys
 import os
 import json
 import subprocess
+import base64
 
 host, postgres_secret, app_secret = sys.argv[1:]
 
@@ -68,10 +69,16 @@ print(json.dumps({
         "namespace": "language-exchange"
     },
     "type": "Opaque",
-    "stringData": {
-        "SECRET_KEY": secret_key,
-        "DB_PASSWORD": credentials["rw_password"],
-        "DB_URL": db_url
+    "data": {
+        "SECRET_KEY": base64.b64encode(
+            secret_key.encode()
+        ).decode(),
+        "DB_PASSWORD": base64.b64encode(
+            credentials["rw_password"].encode()
+        ).decode(),
+        "DB_URL": base64.b64encode(
+            db_url.encode()
+        ).decode()
     }
 }))
 PY
