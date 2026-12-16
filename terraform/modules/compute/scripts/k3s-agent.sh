@@ -42,3 +42,24 @@ unset TOKEN
 
 systemctl enable k3s-agent
 systemctl is-active k3s-agent
+mkdir -p /etc/systemd/system/k3s-agent.service.d
+
+cat > /etc/systemd/system/k3s-agent.service.d/logging.conf <<EOF
+[Service]
+StandardOutput=append:/var/log/k3s.log
+StandardError=append:/var/log/k3s.log
+EOF
+
+systemctl daemon-reload
+systemctl restart k3s-agent
+
+install -d -m 700 /opt/language-exchange
+
+cat > /opt/language-exchange/setup-logging.sh <<'LOGGING_SCRIPT'
+${logging_script}
+LOGGING_SCRIPT
+
+chmod 700 /opt/language-exchange/setup-logging.sh
+
+bash /opt/language-exchange/setup-logging.sh \
+  "${aws_region}" "${resource_prefix}" "k3s-agent"

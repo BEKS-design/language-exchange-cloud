@@ -7,6 +7,8 @@ resource "aws_launch_template" "k3s_agent" {
     aws_region            = var.aws_region
     k3s_token_secret_name = var.k3s_token_secret_name
     k3s_server_ip         = aws_instance.k3s_server.private_ip
+    resource_prefix       = var.resource_prefix
+    logging_script        = file("${path.module}/scripts/setup-logging.sh")
   }))
 
   iam_instance_profile {
@@ -87,20 +89,6 @@ resource "aws_autoscaling_policy" "k3s_cpu" {
   autoscaling_group_name = aws_autoscaling_group.k3s_agents.name
   policy_type            = "TargetTrackingScaling"
 
-  estimated_instance_warmup = 300
-
-  target_tracking_configuration {
-    predefined_metric_specification {
-      predefined_metric_type = "ASGAverageCPUUtilization"
-    }
-
-    target_value = 60.0
-  }
-}
-resource "aws_autoscaling_policy" "agents_cpu" {
-  name                      = "${var.resource_prefix}-agents-cpu-scaling"
-  autoscaling_group_name    = aws_autoscaling_group.k3s_agents.name
-  policy_type               = "TargetTrackingScaling"
   estimated_instance_warmup = 300
 
   target_tracking_configuration {

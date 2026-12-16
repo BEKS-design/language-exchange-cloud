@@ -10,6 +10,8 @@ resource "aws_instance" "k3s_server" {
   user_data = templatefile("${path.module}/scripts/k3s-server.sh", {
     aws_region            = var.aws_region
     k3s_token_secret_name = var.k3s_token_secret_name
+    resource_prefix       = var.resource_prefix
+    logging_script        = file("${path.module}/scripts/setup-logging.sh")
   })
 
   root_block_device {
@@ -50,6 +52,8 @@ resource "aws_instance" "postgres_primary" {
     backups_bucket_name  = var.backups_bucket_name
     backup_script        = file("${path.module}/scripts/postgres-backup.sh")
     restore_script       = file("${path.module}/scripts/postgres-restore.sh")
+    resource_prefix      = var.resource_prefix
+    logging_script       = file("${path.module}/scripts/setup-logging.sh")
   })
 
   root_block_device {
@@ -87,6 +91,8 @@ resource "aws_instance" "postgres_replica" {
     aws_region           = var.aws_region
     postgres_secret_name = var.postgres_secret_name
     primary_ip           = aws_instance.postgres_primary.private_ip
+    resource_prefix      = var.resource_prefix
+    logging_script       = file("${path.module}/scripts/setup-logging.sh")
   })
 
   root_block_device {

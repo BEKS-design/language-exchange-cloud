@@ -35,3 +35,6 @@ variable "http_5xx_threshold" {
   type    = number
   default = 5
 }
+variable "backup_log_group_name" {
+  type = string
+}

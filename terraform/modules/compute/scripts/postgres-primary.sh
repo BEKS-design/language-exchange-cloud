@@ -107,6 +107,8 @@ Requires=postgresql.service
 Type=oneshot
 ExecStart=/bin/bash /opt/language-exchange/postgres-backup.sh ${aws_region} ${backups_bucket_name}
 TimeoutStartSec=3600
+StandardOutput=append:/var/log/postgres-backup.log
+StandardError=append:/var/log/postgres-backup.log
 EOF
 
 cat > /etc/systemd/system/postgres-backup.timer <<EOF
@@ -128,3 +130,11 @@ systemctl enable --now postgres-backup.timer
 systemctl start postgres-backup.service
 
 echo "Automatic PostgreSQL backup configured"
+cat > /opt/language-exchange/setup-logging.sh <<'LOGGING_SCRIPT'
+${logging_script}
+LOGGING_SCRIPT
+
+chmod 700 /opt/language-exchange/setup-logging.sh
+
+bash /opt/language-exchange/setup-logging.sh \
+  "${aws_region}" "${resource_prefix}" "postgres-primary"

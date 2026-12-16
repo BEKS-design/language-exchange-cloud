@@ -70,3 +70,13 @@ systemctl start postgresql
 unset CREDENTIALS REPLICATION_PASSWORD REPLICATION_USERNAME
 
 sudo -u postgres psql -tAc "SELECT pg_is_in_recovery();"
+install -d -m 700 /opt/language-exchange
+
+cat > /opt/language-exchange/setup-logging.sh <<'LOGGING_SCRIPT'
+${logging_script}
+LOGGING_SCRIPT
+
+chmod 700 /opt/language-exchange/setup-logging.sh
+
+bash /opt/language-exchange/setup-logging.sh \
+  "${aws_region}" "${resource_prefix}" "postgres-replica"

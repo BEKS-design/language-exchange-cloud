@@ -25,3 +25,24 @@ aws secretsmanager put-secret-value \
   --no-cli-pager > /dev/null
 
 k3s kubectl get nodes
+mkdir -p /etc/systemd/system/k3s.service.d
+
+cat > /etc/systemd/system/k3s.service.d/logging.conf <<EOF
+[Service]
+StandardOutput=append:/var/log/k3s.log
+StandardError=append:/var/log/k3s.log
+EOF
+
+systemctl daemon-reload
+systemctl restart k3s
+
+install -d -m 700 /opt/language-exchange
+
+cat > /opt/language-exchange/setup-logging.sh <<'LOGGING_SCRIPT'
+${logging_script}
+LOGGING_SCRIPT
+
+chmod 700 /opt/language-exchange/setup-logging.sh
+
+bash /opt/language-exchange/setup-logging.sh \
+  "${aws_region}" "${resource_prefix}" "k3s-server"

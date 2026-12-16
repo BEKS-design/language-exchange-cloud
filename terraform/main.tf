@@ -33,7 +33,12 @@ module "compute" {
   postgres_secret_name  = module.secrets.postgres_secret_name
   backups_bucket_name   = module.storage.backups_bucket_name
 
-  depends_on = [module.network, module.secrets, module.storage]
+  depends_on = [
+    module.network,
+    module.secrets,
+    module.storage,
+    module.logging
+  ]
 }
 module "alb" {
   source = "./modules/alb"
@@ -96,7 +101,13 @@ module "monitoring" {
   k3s_agents_asg_name     = module.compute.k3s_agents_asg_name
   alb_arn_suffix          = module.alb.alb_arn_suffix
   target_group_arn_suffix = module.alb.target_group_arn_suffix
+  backup_log_group_name   = module.logging.backup_log_group_name
 
   cpu_alarm_threshold = 60
   http_5xx_threshold  = 5
+}
+module "logging" {
+  source = "./modules/logging"
+
+  resource_prefix = var.resource_prefix
 }
