@@ -85,3 +85,17 @@ output "app_secret_name" {
 output "postgres_secret_name" {
   value = module.secrets.postgres_secret_name
 }
+module "monitoring" {
+  source = "./modules/monitoring"
+
+  resource_prefix         = var.resource_prefix
+  k3s_server_id           = module.compute.k3s_server_id
+  postgres_primary_id     = module.compute.postgres_primary_id
+  postgres_replica_id     = module.compute.postgres_replica_id
+  k3s_agents_asg_name     = module.compute.k3s_agents_asg_name
+  alb_arn_suffix          = module.alb.alb_arn_suffix
+  target_group_arn_suffix = module.alb.target_group_arn_suffix
+
+  cpu_alarm_threshold = 60
+  http_5xx_threshold  = 5
+}
