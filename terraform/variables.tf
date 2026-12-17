@@ -15,3 +15,10 @@ variable "availability_zones" {
   type    = list(string)
   default = ["us-east-1a", "us-east-1b"]
 }
+variable "attachments_bucket_name" {
+  type = string
+}
+
+variable "backups_bucket_name" {
+  type = string
+}

@@ -56,8 +56,10 @@ output "application_url" {
 module "storage" {
   source = "./modules/storage"
 
-  resource_prefix       = var.resource_prefix
-  backup_retention_days = 30
+  resource_prefix         = var.resource_prefix
+  backup_retention_days   = 30
+  attachments_bucket_name = var.attachments_bucket_name
+  backups_bucket_name     = var.backups_bucket_name
 }
 module "ecr" {
   source = "./modules/ecr"

@@ -4,6 +4,15 @@ set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 
 apt-get update
+apt-get install -y nvme-cli e2fsprogs
+
+cat > /tmp/setup-postgres-disk.sh <<'DISK_SCRIPT'
+${disk_script}
+DISK_SCRIPT
+
+chmod 700 /tmp/setup-postgres-disk.sh
+bash /tmp/setup-postgres-disk.sh
+
 apt-get install -y postgresql postgresql-contrib curl unzip ca-certificates openssl
 
 curl -fsSL https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o /tmp/awscliv2.zip
@@ -142,4 +151,18 @@ LOGGING_SCRIPT
 chmod 700 /opt/language-exchange/setup-logging.sh
 
 bash /opt/language-exchange/setup-logging.sh \
+  "${aws_region}" "${resource_prefix}" "postgres-primary"
+
+cat > /opt/language-exchange/postgres-snapshot.sh <<'SNAPSHOT_SCRIPT'
+${snapshot_script}
+SNAPSHOT_SCRIPT
+
+cat > /opt/language-exchange/setup-snapshot-timer.sh <<'SNAPSHOT_TIMER_SCRIPT'
+${snapshot_timer_script}
+SNAPSHOT_TIMER_SCRIPT
+
+chmod 700 /opt/language-exchange/postgres-snapshot.sh
+chmod 700 /opt/language-exchange/setup-snapshot-timer.sh
+
+bash /opt/language-exchange/setup-snapshot-timer.sh \
   "${aws_region}" "${resource_prefix}" "postgres-primary"

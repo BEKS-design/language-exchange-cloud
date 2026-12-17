@@ -1,15 +1,13 @@
-resource "aws_s3_bucket" "attachments" {
-  bucket_prefix = "${var.resource_prefix}-files-"
-  force_destroy = false
+data "aws_s3_bucket" "attachments" {
+  bucket = var.attachments_bucket_name
 }
 
-resource "aws_s3_bucket" "backups" {
-  bucket_prefix = "${var.resource_prefix}-backups-"
-  force_destroy = false
+data "aws_s3_bucket" "backups" {
+  bucket = var.backups_bucket_name
 }
 
 resource "aws_s3_bucket_public_access_block" "attachments" {
-  bucket = aws_s3_bucket.attachments.id
+  bucket = data.aws_s3_bucket.attachments.id
 
   block_public_acls       = true
   block_public_policy     = true
@@ -18,7 +16,7 @@ resource "aws_s3_bucket_public_access_block" "attachments" {
 }
 
 resource "aws_s3_bucket_public_access_block" "backups" {
-  bucket = aws_s3_bucket.backups.id
+  bucket = data.aws_s3_bucket.backups.id
 
   block_public_acls       = true
   block_public_policy     = true
@@ -27,7 +25,7 @@ resource "aws_s3_bucket_public_access_block" "backups" {
 }
 
 resource "aws_s3_bucket_server_side_encryption_configuration" "attachments" {
-  bucket = aws_s3_bucket.attachments.id
+  bucket = data.aws_s3_bucket.attachments.id
 
   rule {
     apply_server_side_encryption_by_default {
@@ -37,7 +35,7 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "attachments" {
 }
 
 resource "aws_s3_bucket_server_side_encryption_configuration" "backups" {
-  bucket = aws_s3_bucket.backups.id
+  bucket = data.aws_s3_bucket.backups.id
 
   rule {
     apply_server_side_encryption_by_default {
@@ -47,7 +45,7 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "backups" {
 }
 
 resource "aws_s3_bucket_versioning" "attachments" {
-  bucket = aws_s3_bucket.attachments.id
+  bucket = data.aws_s3_bucket.attachments.id
 
   versioning_configuration {
     status = "Enabled"
@@ -55,7 +53,7 @@ resource "aws_s3_bucket_versioning" "attachments" {
 }
 
 resource "aws_s3_bucket_versioning" "backups" {
-  bucket = aws_s3_bucket.backups.id
+  bucket = data.aws_s3_bucket.backups.id
 
   versioning_configuration {
     status = "Enabled"
@@ -63,7 +61,7 @@ resource "aws_s3_bucket_versioning" "backups" {
 }
 
 resource "aws_s3_bucket_lifecycle_configuration" "backups" {
-  bucket = aws_s3_bucket.backups.id
+  bucket = data.aws_s3_bucket.backups.id
 
   depends_on = [aws_s3_bucket_versioning.backups]
 

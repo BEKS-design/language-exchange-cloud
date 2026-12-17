@@ -5,6 +5,7 @@ metadata:
   namespace: language-exchange
 data:
   APP_NAME: "language-exchange"
+  APP_OWNER: "Beksultan Moldakhmet"
   APP_VERSION: "1.0.0"
   STORAGE_BACKEND: "s3"
   LOG_LEVEL: "INFO"

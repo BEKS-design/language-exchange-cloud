@@ -1,15 +1,15 @@
 output "attachments_bucket_name" {
-  value = aws_s3_bucket.attachments.id
+  value = data.aws_s3_bucket.attachments.id
 }
 
 output "attachments_bucket_arn" {
-  value = aws_s3_bucket.attachments.arn
+  value = data.aws_s3_bucket.attachments.arn
 }
 
 output "backups_bucket_name" {
-  value = aws_s3_bucket.backups.id
+  value = data.aws_s3_bucket.backups.id
 }
 
 output "backups_bucket_arn" {
-  value = aws_s3_bucket.backups.arn
+  value = data.aws_s3_bucket.backups.arn
 }

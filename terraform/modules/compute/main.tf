@@ -46,14 +46,17 @@ resource "aws_instance" "postgres_primary" {
 
   associate_public_ip_address = false
   user_data = templatefile("${path.module}/scripts/postgres-primary.sh", {
-    aws_region           = var.aws_region
-    postgres_secret_name = var.postgres_secret_name
-    vpc_cidr             = var.vpc_cidr
-    backups_bucket_name  = var.backups_bucket_name
-    backup_script        = file("${path.module}/scripts/postgres-backup.sh")
-    restore_script       = file("${path.module}/scripts/postgres-restore.sh")
-    resource_prefix      = var.resource_prefix
-    logging_script       = file("${path.module}/scripts/setup-logging.sh")
+    aws_region            = var.aws_region
+    postgres_secret_name  = var.postgres_secret_name
+    vpc_cidr              = var.vpc_cidr
+    backups_bucket_name   = var.backups_bucket_name
+    backup_script         = file("${path.module}/scripts/postgres-backup.sh")
+    restore_script        = file("${path.module}/scripts/postgres-restore.sh")
+    resource_prefix       = var.resource_prefix
+    logging_script        = file("${path.module}/scripts/setup-logging.sh")
+    disk_script           = file("${path.module}/scripts/setup-postgres-disk.sh")
+    snapshot_script       = file("${path.module}/scripts/postgres-snapshot.sh")
+    snapshot_timer_script = file("${path.module}/scripts/setup-snapshot-timer.sh")
   })
 
   root_block_device {
@@ -61,6 +64,19 @@ resource "aws_instance" "postgres_primary" {
     volume_size           = 20
     encrypted             = true
     delete_on_termination = true
+  }
+
+  ebs_block_device {
+    device_name           = "/dev/sdf"
+    volume_type           = "gp3"
+    volume_size           = 20
+    encrypted             = true
+    delete_on_termination = false
+
+    tags = {
+      Name    = "${var.resource_prefix}-postgres-primary-data"
+      Purpose = "postgres-data"
+    }
   }
 
   metadata_options {
@@ -88,11 +104,14 @@ resource "aws_instance" "postgres_replica" {
 
   associate_public_ip_address = false
   user_data = templatefile("${path.module}/scripts/postgres-replica.sh", {
-    aws_region           = var.aws_region
-    postgres_secret_name = var.postgres_secret_name
-    primary_ip           = aws_instance.postgres_primary.private_ip
-    resource_prefix      = var.resource_prefix
-    logging_script       = file("${path.module}/scripts/setup-logging.sh")
+    aws_region            = var.aws_region
+    postgres_secret_name  = var.postgres_secret_name
+    primary_ip            = aws_instance.postgres_primary.private_ip
+    resource_prefix       = var.resource_prefix
+    logging_script        = file("${path.module}/scripts/setup-logging.sh")
+    disk_script           = file("${path.module}/scripts/setup-postgres-disk.sh")
+    snapshot_script       = file("${path.module}/scripts/postgres-snapshot.sh")
+    snapshot_timer_script = file("${path.module}/scripts/setup-snapshot-timer.sh")
   })
 
   root_block_device {
@@ -100,6 +119,19 @@ resource "aws_instance" "postgres_replica" {
     volume_size           = 20
     encrypted             = true
     delete_on_termination = true
+  }
+
+  ebs_block_device {
+    device_name           = "/dev/sdf"
+    volume_type           = "gp3"
+    volume_size           = 20
+    encrypted             = true
+    delete_on_termination = false
+
+    tags = {
+      Name    = "${var.resource_prefix}-postgres-replica-data"
+      Purpose = "postgres-data"
+    }
   }
 
   metadata_options {
